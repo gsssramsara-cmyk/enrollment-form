@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Class Data Collection - GSSS Ramsara</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f7f9fc;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      background: white;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #007BFF;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background-color: #f2f2f2;
+    }
+    button {
+      margin: 5px;
+      padding: 8px 12px;
+      border: none;
+      cursor: pointer;
+      background: #007BFF;
+      color: white;
+      border-radius: 4px;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .toolbar {
+      margin-bottom: 15px;
+    }
+    input[type="file"] {
+      display: none;
+    }
+    label.file-label {
+      background: #28a745;
+      padding: 8px 12px;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    label.file-label:hover {
+      background: #1e7e34;
+    }
+  </style>
+</head>
+<body>
+
+<h2>📋 Class Data Collection - GSSS Ramsara</h2>
+
+<div class="toolbar">
+  <button onclick="addRow()">+ Add Row</button>
+  <button onclick="exportTableToCSV()">⬇ Export CSV</button>
+  <button onclick="exportTableToJSON()">⬇ Export JSON</button>
+  <label class="file-label">
+    ⬆ Import JSON
+    <input type="file" id="importJson" accept=".json" onchange="importJSON(event)">
+  </label>
+  <button onclick="printTable()">🖨 Print</button>
+</div>
+
+<table id="dataTable">
+  <thead>
+    <tr>
+      <th>Sr. No.</th>
+      <th>Student Name</th>
+      <th>Father Name</th>
+      <th>Mother Name</th>
+      <th>DOB</th>
+      <th>Gender</th>
+      <th>Category</th>
+      <th>Admission No</th>
+      <th>Admission Date</th>
+      <th>Previous Board</th>
+      <th>Previous School</th>
+      <th>Optional Subject</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+  const table = document.getElementById("dataTable").getElementsByTagName('tbody')[0];
+
+  function addRow(data = {}) {
+    const row = table.insertRow();
+    const cols = [
+      "sr","student","father","mother","dob",
+      "gender","category","admissionNo","admissionDate",
+      "prevBoard","prevSchool","optional"
+    ];
+    cols.forEach((key, index) => {
+      const cell = row.insertCell();
+      const input = document.createElement("input");
+      input.type = (key === "dob" || key === "admissionDate") ? "date" : "text";
+      input.value = data[key] || "";
+      input.style.width = "100%";
+      cell.appendChild(input);
+    });
+    updateSrNo();
+    saveData();
+  }
+
+  function updateSrNo() {
+    [...table.rows].forEach((row, i) => {
+      row.cells[0].firstChild.value = i + 1;
+    });
+  }
+
+  function exportTableToCSV() {
+    let csv = [];
+    const rows = document.querySelectorAll("table tr");
+    for (let i = 0; i < rows.length; i++) {
+      let cols = rows[i].querySelectorAll("td input, th");
+      let row = [];
+      for (let j = 0; j < cols.length; j++) {
+        row.push(cols[j].value || cols[j].innerText);
+      }
+      csv.push(row.join(","));
+    }
+    downloadCSV(csv.join("\n"), 'class_data.csv');
+  }
+
+  function downloadCSV(csv, filename) {
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.setAttribute("hidden", "");
+    a.setAttribute("href", url);
+    a.setAttribute("download", filename);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function exportTableToJSON() {
+    let data = [];
+    [...table.rows].forEach(row => {
+      let obj = {};
+      const headers = ["sr","student","father","mother","dob","gender","category","admissionNo","admissionDate","prevBoard","prevSchool","optional"];
+      headers.forEach((key, i) => {
+        obj[key] = row.cells[i].firstChild.value;
+      });
+      data.push(obj);
+    });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "class_data.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const json = JSON.parse(e.target.result);
+      table.innerHTML = "";
+      json.forEach(data => addRow(data));
+      updateSrNo();
+    };
+    reader.readAsText(file);
+  }
+
+  function printTable() {
+    window.print();
+  }
+
+  function saveData() {
+    let data = [];
+    [...table.rows].forEach(row => {
+      let obj = {};
+      const headers = ["sr","student","father","mother","dob","gender","category","admissionNo","admissionDate","prevBoard","prevSchool","optional"];
+      headers.forEach((key, i) => {
+        obj[key] = row.cells[i].firstChild.value;
+      });
+      data.push(obj);
+    });
+    localStorage.setItem("classData", JSON.stringify(data));
+  }
+
+  function loadData() {
+    const saved = localStorage.getItem("classData");
+    if (saved) {
+      const data = JSON.parse(saved);
+      data.forEach(d => addRow(d));
+    } else {
+      addRow();
+    }
+  }
+
+  document.addEventListener("input", saveData);
+  window.onload = loadData;
+</script>
+
+</body>
+</html>
